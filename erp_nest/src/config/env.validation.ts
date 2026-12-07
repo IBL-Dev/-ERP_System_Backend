@@ -63,8 +63,39 @@ export function validateEnv(
     }
   }
 
+  // Session cookies are sent with credentials, and browsers refuse a wildcard
+  // origin together with credentials, so never allow that combination.
+  if (origins.includes('*') && config.CORS_CREDENTIALS !== 'false') {
+    errors.push(
+      'CORS_ORIGINS must not contain "*" while CORS_CREDENTIALS is enabled (list the exact frontend origins instead)',
+    );
+  }
+
   if (nodeEnv === 'production' && origins.length === 0) {
     errors.push('CORS_ORIGINS is required in production');
+  }
+
+  // ---------- Session ----------
+  if (asString(config.SESSION_SECRET).length < 32) {
+    errors.push(
+      'SESSION_SECRET is required and must be at least 32 characters long',
+    );
+  }
+
+  if (config.SESSION_MAX_AGE_HOURS !== undefined) {
+    const hours = Number(config.SESSION_MAX_AGE_HOURS);
+    if (!Number.isFinite(hours) || hours <= 0) {
+      errors.push('SESSION_MAX_AGE_HOURS must be a number greater than 0');
+    }
+  }
+
+  for (const key of ['SESSION_COOKIE_SECURE', 'TRUST_PROXY']) {
+    if (
+      config[key] !== undefined &&
+      !['true', 'false'].includes(asString(config[key]))
+    ) {
+      errors.push(`${key} must be "true" or "false"`);
+    }
   }
 
   if (errors.length > 0) {

@@ -14,12 +14,19 @@ import type { MysqlDataSourceOptions } from 'typeorm/driver/mysql/MysqlDataSourc
   imports: [
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService): TypeOrmModuleOptions => ({
-        ...config.getOrThrow<MysqlDataSourceOptions>('database'),
-        autoLoadEntities: true,
-        retryAttempts: 5,
-        retryDelay: 3000,
-      }),
+      useFactory: (config: ConfigService): TypeOrmModuleOptions => {
+        const database = config.getOrThrow<MysqlDataSourceOptions>('database');
+        return {
+          ...database,
+          // The running app only needs the migration files when it applies
+          // them itself (DB_MIGRATIONS_RUN=true). Otherwise migrations are run
+          // with the CLI (npm run migration:run), so they are not loaded here.
+          migrations: database.migrationsRun ? database.migrations : [],
+          autoLoadEntities: true,
+          retryAttempts: 5,
+          retryDelay: 3000,
+        };
+      },
     }),
   ],
 })

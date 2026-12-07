@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule, ObserveInstrument } from './app.module.js';
+import { setupApp } from './app.setup.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -9,11 +10,13 @@ async function bootstrap() {
   });
   const config = app.get(ConfigService);
 
-  // Only the origins listed in CORS_ORIGINS may call this API from a browser.
-  app.enableCors(config.getOrThrow('cors'));
+  // CORS (with credentials), sessions, validation and error format.
+  const { store } = setupApp(app);
 
   // Lets Nest close the database connection cleanly on SIGTERM / SIGINT.
   app.enableShutdownHooks();
+  // Close the session store's own MySQL connection on shutdown.
+  app.getHttpServer().once('close', () => store.close());
 
   const port = config.getOrThrow<number>('app.port');
   await app.listen(port);
