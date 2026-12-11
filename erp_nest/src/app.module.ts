@@ -33,10 +33,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'erp_nest',
     }),
-    // Basic rate limiting for the whole API: 100 requests per minute per IP.
-    // The login route has a stricter limit of its own (see AuthController).
+    
     ThrottlerModule.forRoot({
-      throttlers: [{ name: 'default', ttl: 60_000, limit: 100 }],
+      throttlers: [{ name: 'default', ttl: 60_000, limit: 20 }],
       errorMessage: 'Too many requests. Please try again later.',
     }),
     DatabaseModule,
