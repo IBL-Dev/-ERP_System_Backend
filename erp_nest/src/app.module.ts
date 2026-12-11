@@ -8,6 +8,7 @@ import { AppService } from './app.service.js';
 import { configurations, validateEnv } from './config/index.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { AdminsModule } from './modules/admins/admins.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { DepartmentsModule } from './modules/departments/departments.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
@@ -46,6 +47,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UsersModule,
     // Phase 2: Authentication
     AuthModule,
+    // Phase 3: Authorization (Super Admin: admin accounts, new roles)
+    AdminsModule,
     // Business modules (HR, Supplier, Inventory, ...) will be added here later.
   ],
   controllers: [AppController],

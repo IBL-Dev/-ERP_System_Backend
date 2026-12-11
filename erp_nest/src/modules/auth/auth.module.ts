@@ -14,5 +14,7 @@ import { AuthService } from './auth.service.js';
   imports: [UsersModule, RolesModule, DepartmentsModule],
   controllers: [AuthController],
   providers: [AuthService],
+  // Used by the Admins module (Super Admin creates admin accounts).
+  exports: [AuthService],
 })
 export class AuthModule {}

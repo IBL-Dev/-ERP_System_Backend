@@ -36,6 +36,13 @@ export function validateEnv(
     errors.push('PORT must be a number between 1 and 65535');
   }
 
+  if (config.ADMIN_DEPARTMENT_ID !== undefined) {
+    const id = Number(config.ADMIN_DEPARTMENT_ID);
+    if (!Number.isInteger(id) || id < 1) {
+      errors.push('ADMIN_DEPARTMENT_ID must be a positive whole number');
+    }
+  }
+
   for (const key of ['DB_HOST', 'DB_USERNAME', 'DB_NAME']) {
     if (!config[key]) {
       errors.push(`${key} is required`);

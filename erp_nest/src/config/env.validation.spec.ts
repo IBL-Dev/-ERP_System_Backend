@@ -23,6 +23,17 @@ describe('validateEnv', () => {
     );
   });
 
+  it('validates the optional ADMIN_DEPARTMENT_ID', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, ADMIN_DEPARTMENT_ID: '1' }),
+    ).not.toThrow();
+    for (const bad of ['0', '-2', 'abc', '1.5']) {
+      expect(() =>
+        validateEnv({ ...validEnv, ADMIN_DEPARTMENT_ID: bad }),
+      ).toThrow('ADMIN_DEPARTMENT_ID must be a positive whole number');
+    }
+  });
+
   it('rejects an invalid port', () => {
     expect(() => validateEnv({ ...validEnv, DB_PORT: 'abc' })).toThrow(
       'DB_PORT must be a number',
