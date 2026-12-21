@@ -18,14 +18,24 @@ import { Department } from './entities/department.entity.js';
 export interface DepartmentResponse {
   id: number;
   name: string;
+  code: string | null;
   description: string | null;
+  managerId: number | null;
 }
 
 const toResponse = ({
   id,
   name,
+  code,
   description,
-}: Department): DepartmentResponse => ({ id, name, description });
+  managerId,
+}: Department): DepartmentResponse => ({
+  id,
+  name,
+  code,
+  description,
+  managerId,
+});
 
 @Injectable()
 export class DepartmentsService {
@@ -49,11 +59,15 @@ export class DepartmentsService {
 
   async create(dto: CreateDepartmentDto): Promise<DepartmentResponse> {
     await this.assertNameFree(dto.name);
+    if (dto.code !== undefined) await this.assertCodeFree(dto.code);
+    if (dto.managerId !== undefined) await this.assertManager(dto.managerId);
     try {
       const saved = await this.departments.save(
         this.departments.create({
           name: dto.name,
+          code: dto.code ?? null,
           description: dto.description ?? null,
+          managerId: dto.managerId ?? null,
         }),
       );
       return toResponse(saved);
@@ -66,7 +80,12 @@ export class DepartmentsService {
     id: number,
     dto: UpdateDepartmentDto,
   ): Promise<DepartmentResponse> {
-    if (dto.name === undefined && dto.description === undefined) {
+    if (
+      dto.name === undefined &&
+      dto.description === undefined &&
+      dto.code === undefined &&
+      dto.managerId === undefined
+    ) {
       throw new BadRequestException('Send at least one field to update');
     }
     const department = await this.getOrFail(id);
@@ -76,6 +95,14 @@ export class DepartmentsService {
     }
     if (dto.description !== undefined) {
       department.description = dto.description;
+    }
+    if (dto.code !== undefined && dto.code !== department.code) {
+      await this.assertCodeFree(dto.code, id);
+      department.code = dto.code;
+    }
+    if (dto.managerId !== undefined) {
+      await this.assertManager(dto.managerId);
+      department.managerId = dto.managerId;
     }
     try {
       return toResponse(await this.departments.save(department));
@@ -113,9 +140,22 @@ export class DepartmentsService {
     }
   }
 
+  private async assertCodeFree(code: string, exceptId?: number) {
+    const found = await this.departments.findOneBy({ code });
+    if (found && found.id !== exceptId) {
+      throw new ConflictException('A department with this code already exists');
+    }
+  }
+
+  private async assertManager(userId: number) {
+    if (!(await this.profiles.existsBy({ userId }))) {
+      throw new BadRequestException('The department head must be an employee');
+    }
+  }
+
   private duplicateOrRethrow(error: unknown): unknown {
     return isDuplicateEntry(error)
-      ? new ConflictException('A department with this name already exists')
+      ? new ConflictException('A department with this name or code already exists')
       : error;
   }
 }

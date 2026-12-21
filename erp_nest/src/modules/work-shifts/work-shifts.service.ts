@@ -44,6 +44,7 @@ export class WorkShiftsService {
           startTime,
           endTime,
           description: dto.description ?? null,
+          graceMinutes: dto.graceMinutes ?? 0,
         }),
       );
     } catch (error) {
@@ -64,6 +65,7 @@ export class WorkShiftsService {
     if (dto.endTime !== undefined) shift.endTime = withSeconds(dto.endTime);
     this.assertTimes(shift.startTime, shift.endTime);
     if (dto.description !== undefined) shift.description = dto.description;
+    if (dto.graceMinutes !== undefined) shift.graceMinutes = dto.graceMinutes;
     if (dto.isActive !== undefined) shift.isActive = dto.isActive;
     try {
       return await this.shifts.save(shift);

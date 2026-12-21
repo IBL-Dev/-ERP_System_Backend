@@ -14,6 +14,7 @@ import { DepartmentsModule } from './modules/departments/departments.module.js';
 import { AttendanceModule } from './modules/attendance/attendance.module.js';
 import { EmployeesModule } from './modules/employees/employees.module.js';
 import { GoalsModule } from './modules/goals/goals.module.js';
+import { JobPositionsModule } from './modules/job-positions/job-positions.module.js';
 import { LeaveModule } from './modules/leave/leave.module.js';
 import { OvertimeModule } from './modules/overtime/overtime.module.js';
 import { PayrollModule } from './modules/payroll/payroll.module.js';
@@ -53,6 +54,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     // Phase 1: Users & Roles
     RolesModule,
     DepartmentsModule,
+    JobPositionsModule,
     UsersModule,
     // Phase 2: Authentication
     AuthModule,

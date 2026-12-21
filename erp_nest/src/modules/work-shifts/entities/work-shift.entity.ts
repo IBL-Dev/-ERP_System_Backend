@@ -24,6 +24,10 @@ export class WorkShift {
   @Column({ name: 'description', type: 'varchar', length: 255, nullable: true })
   description: string | null;
 
+  /** Arriving more than this many minutes after the start counts as late. */
+  @Column({ name: 'grace_minutes', type: 'smallint', unsigned: true, default: 0 })
+  graceMinutes: number;
+
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
 

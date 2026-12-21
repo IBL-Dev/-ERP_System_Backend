@@ -18,6 +18,8 @@ export enum EnrollmentStatus {
   ENROLLED = 'ENROLLED',
   COMPLETED = 'COMPLETED',
   CANCELLED = 'CANCELLED',
+  SCHEDULED = 'SCHEDULED',
+  IN_PROGRESS = 'IN_PROGRESS',
 }
 
 @Entity({ name: 'training_enrollments' })

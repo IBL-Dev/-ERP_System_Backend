@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -16,10 +17,14 @@ import { SessionAuthGuard } from '../../common/guards/session-auth.guard.js';
 import { HR_MANAGEMENT } from '../../common/hr-access.js';
 import type { AuthenticatedUser } from '../../common/types/auth.types.js';
 import {
+  CreateGoalCommentDto,
   CreateGoalDto,
+  CreateGoalTaskDto,
   GoalQueryDto,
   UpdateGoalDto,
+  UpdateGoalProgressDto,
   UpdateGoalStatusDto,
+  UpdateGoalTaskDto,
 } from './dto/goal.dto.js';
 import { GoalsService } from './goals.service.js';
 
@@ -65,5 +70,52 @@ export class GoalsController {
   ) {
     const goal = await this.goalsService.updateStatus(id, dto);
     return { message: 'Goal status updated successfully', goal };
+  }
+
+  @Patch(':id/progress')
+  async updateProgress(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateGoalProgressDto,
+  ) {
+    const goal = await this.goalsService.updateProgress(id, dto);
+    return { message: 'Goal progress updated successfully', goal };
+  }
+
+  @Post(':id/tasks')
+  async addTask(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateGoalTaskDto,
+  ) {
+    const goal = await this.goalsService.addTask(id, dto);
+    return { message: 'Task added successfully', goal };
+  }
+
+  @Patch(':id/tasks/:taskId')
+  async updateTask(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('taskId', ParseIntPipe) taskId: number,
+    @Body() dto: UpdateGoalTaskDto,
+  ) {
+    const goal = await this.goalsService.updateTask(id, taskId, dto);
+    return { message: 'Task updated successfully', goal };
+  }
+
+  @Delete(':id/tasks/:taskId')
+  async removeTask(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('taskId', ParseIntPipe) taskId: number,
+  ) {
+    const goal = await this.goalsService.removeTask(id, taskId);
+    return { message: 'Task removed successfully', goal };
+  }
+
+  @Post(':id/comments')
+  async addComment(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateGoalCommentDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    const goal = await this.goalsService.addComment(id, dto, actor);
+    return { message: 'Comment added successfully', goal };
   }
 }

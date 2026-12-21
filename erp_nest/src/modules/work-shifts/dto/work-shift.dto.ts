@@ -1,6 +1,9 @@
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
+  IsInt,
+  Max,
+  Min,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -31,6 +34,12 @@ export class CreateWorkShiftDto {
   @IsString()
   @MaxLength(255)
   description?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(240)
+  graceMinutes?: number;
 }
 
 export class UpdateWorkShiftDto {
@@ -54,6 +63,12 @@ export class UpdateWorkShiftDto {
   @IsString()
   @MaxLength(255)
   description?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(240)
+  graceMinutes?: number;
 
   @IsOptional()
   @IsBoolean()

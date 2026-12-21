@@ -86,3 +86,89 @@ export class UpdateEnrollmentDto {
   @IsDateOnly()
   completedOn?: string;
 }
+
+/**
+ * One person's training as the screens show it. The training itself is
+ * found by title + start date (or created), so people attending the same
+ * course share one training.
+ */
+export class CreateTrainingRecordDto {
+  @Type(() => Number)
+  @IsInt()
+  @IsPositive()
+  employeeId: number;
+
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(150)
+  name: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  /** A manager, an executive or an outside trainer. */
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(150)
+  trainer?: string;
+
+  @IsDateOnly()
+  startDate: string;
+
+  @IsDateOnly()
+  endDate: string;
+
+  @IsOptional()
+  @IsEnum(EnrollmentStatus)
+  status?: EnrollmentStatus;
+}
+
+export class UpdateTrainingRecordDto {
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(150)
+  name?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(150)
+  trainer?: string;
+
+  @IsOptional()
+  @IsDateOnly()
+  startDate?: string;
+
+  @IsOptional()
+  @IsDateOnly()
+  endDate?: string;
+
+  @IsOptional()
+  @IsEnum(EnrollmentStatus)
+  status?: EnrollmentStatus;
+
+  @IsOptional()
+  @IsDateOnly()
+  completedOn?: string;
+}
+
+export class TrainingRecordQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @IsPositive()
+  employeeId?: number;
+}

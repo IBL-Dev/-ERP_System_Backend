@@ -21,3 +21,7 @@ export const PAYROLL_READERS: RoleName[] = [
   RoleName.HR_MANAGER,
   RoleName.HR_EXECUTIVE,
 ];
+
+/** Salary figures are visible to Super Admin and the two HR roles, not to Admin. */
+export const canSeeSalary = (role: RoleName): boolean =>
+  role === RoleName.SUPER_ADMIN || PAYROLL_READERS.includes(role);

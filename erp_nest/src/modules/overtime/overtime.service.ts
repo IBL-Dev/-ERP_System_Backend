@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -19,7 +20,10 @@ import type {
   OvertimeQueryDto,
   UpdateOvertimeDto,
 } from './dto/overtime.dto.js';
-import { OvertimeRecord } from './entities/overtime-record.entity.js';
+import {
+  OvertimeRecord,
+  OvertimeStatus,
+} from './entities/overtime-record.entity.js';
 
 const DUPLICATE = 'Overtime is already recorded for this employee on this date';
 
@@ -29,12 +33,17 @@ const toResponse = (record: OvertimeRecord) => ({
   workDate: record.workDate,
   hours: record.hours,
   reason: record.reason,
+  rate: record.rate,
+  totalAmount:
+    record.rate === null ? null : Math.round(record.hours * record.rate * 100) / 100,
+  status: record.status,
+  approvedBy: personRef(record.approver),
   recordedBy: record.recordedBy,
   createdAt: record.createdAt,
   updatedAt: record.updatedAt,
 });
 
-/** HR12. Plain record keeping: no approval workflow. */
+/** HR12. Overtime records with an approve / reject decision. */
 @Injectable()
 export class OvertimeService {
   constructor(
@@ -49,6 +58,8 @@ export class OvertimeService {
       .createQueryBuilder('record')
       .innerJoinAndSelect('record.user', 'user')
       .leftJoinAndSelect('user.profile', 'profile')
+      .leftJoinAndSelect('record.approver', 'approver')
+      .leftJoinAndSelect('approver.profile', 'approverProfile')
       .orderBy('record.workDate', 'DESC')
       .addOrderBy('record.id', 'DESC');
     if (filter.employeeId !== undefined) {
@@ -58,6 +69,9 @@ export class OvertimeService {
     }
     if (filter.from) query.andWhere('record.workDate >= :from', { from: filter.from });
     if (filter.to) query.andWhere('record.workDate <= :to', { to: filter.to });
+    if (filter.status) {
+      query.andWhere('record.status = :status', { status: filter.status });
+    }
     return (await query.getMany()).map(toResponse);
   }
 
@@ -82,7 +96,9 @@ export class OvertimeService {
           workDate: dto.workDate,
           hours: dto.hours,
           reason: dto.reason ?? null,
+          rate: dto.rate ?? null,
           recordedBy: actor.id,
+          ...this.decision(dto.status, dto.employeeId, actor),
         }),
       );
       return this.findOne(saved.id);
@@ -92,7 +108,7 @@ export class OvertimeService {
     }
   }
 
-  async update(id: number, dto: UpdateOvertimeDto) {
+  async update(id: number, dto: UpdateOvertimeDto, actor: AuthenticatedUser) {
     if (Object.values(dto).every((value) => value === undefined)) {
       throw new BadRequestException('Send at least one field to update');
     }
@@ -107,14 +123,47 @@ export class OvertimeService {
     }
     if (dto.hours !== undefined) record.hours = dto.hours;
     if (dto.reason !== undefined) record.reason = dto.reason;
+    if (dto.rate !== undefined) record.rate = dto.rate;
+    if (dto.status !== undefined && dto.status !== record.status) {
+      Object.assign(record, this.decision(dto.status, record.userId, actor));
+    }
     await this.records.save(record);
     return this.findOne(id);
+  }
+
+  /** Approve or reject on behalf of the caller. Nobody decides their own overtime. */
+  async decide(id: number, status: OvertimeStatus, actor: AuthenticatedUser) {
+    const record = await this.getOrFail(id);
+    Object.assign(record, this.decision(status, record.userId, actor));
+    await this.records.save(record);
+    return this.findOne(id);
+  }
+
+  private decision(
+    status: OvertimeStatus | undefined,
+    employeeId: number,
+    actor: AuthenticatedUser,
+  ) {
+    if (status === undefined || status === OvertimeStatus.PENDING) {
+      return {
+        status: OvertimeStatus.PENDING,
+        approvedBy: null,
+        decidedAt: null,
+      };
+    }
+    if (employeeId === actor.id) {
+      throw new ForbiddenException('You cannot decide your own overtime');
+    }
+    return { status, approvedBy: actor.id, decidedAt: new Date() };
   }
 
   private async getOrFail(id: number): Promise<OvertimeRecord> {
     const record = await this.records.findOne({
       where: { id },
-      relations: { user: { profile: true } },
+      relations: {
+        user: { profile: true },
+        approver: { profile: true },
+      },
     });
     if (!record) throw new NotFoundException('Overtime record not found');
     return record;

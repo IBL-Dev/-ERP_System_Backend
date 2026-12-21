@@ -1,5 +1,12 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -16,6 +23,21 @@ export class CreateDepartmentDto {
   @IsString()
   @MaxLength(255)
   description?: string;
+
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(20)
+  code?: string;
+
+  /** The employee who heads this department (a user id). */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  managerId?: number;
 }
 
 export class UpdateDepartmentDto {
@@ -31,4 +53,19 @@ export class UpdateDepartmentDto {
   @IsString()
   @MaxLength(255)
   description?: string;
+
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(20)
+  code?: string;
+
+  /** The employee who heads this department (a user id). */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  managerId?: number;
 }

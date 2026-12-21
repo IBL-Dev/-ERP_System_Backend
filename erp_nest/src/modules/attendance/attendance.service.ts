@@ -14,6 +14,7 @@ import {
   personRef,
 } from '../../common/utils/person.js';
 import { User } from '../users/entities/user.entity.js';
+import { WorkShift } from '../work-shifts/entities/work-shift.entity.js';
 import type {
   AttendanceQueryDto,
   CreateAttendanceDto,
@@ -31,6 +32,8 @@ const toResponse = (record: AttendanceRecord) => ({
   checkOut: record.checkOut,
   status: record.status,
   notes: record.notes,
+  shiftId: record.shiftId,
+  overtimeMinutes: record.overtimeMinutes,
   recordedBy: record.recordedBy,
   createdAt: record.createdAt,
   updatedAt: record.updatedAt,
@@ -42,6 +45,8 @@ export class AttendanceService {
     @InjectRepository(AttendanceRecord)
     private readonly records: Repository<AttendanceRecord>,
     @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectRepository(WorkShift)
+    private readonly shifts: Repository<WorkShift>,
   ) {}
 
   async findAll(filter: AttendanceQueryDto) {
@@ -72,6 +77,7 @@ export class AttendanceService {
     const checkIn = dto.checkIn ? withSeconds(dto.checkIn) : null;
     const checkOut = dto.checkOut ? withSeconds(dto.checkOut) : null;
     this.assertTimes(checkIn, checkOut);
+    await this.assertShift(dto.shiftId);
 
     if (
       await this.records.existsBy({
@@ -92,6 +98,8 @@ export class AttendanceService {
           checkOut,
           status: dto.status,
           notes: dto.notes ?? null,
+          shiftId: dto.shiftId ?? null,
+          overtimeMinutes: dto.overtimeMinutes ?? null,
           recordedBy: actor.id,
         }),
       );
@@ -111,13 +119,30 @@ export class AttendanceService {
       throw new BadRequestException('Send at least one field to update');
     }
     const record = await this.getOrFail(id);
-    if (dto.checkIn !== undefined) record.checkIn = withSeconds(dto.checkIn);
-    if (dto.checkOut !== undefined) record.checkOut = withSeconds(dto.checkOut);
+    if (dto.checkIn !== undefined) {
+      record.checkIn = dto.checkIn === null ? null : withSeconds(dto.checkIn);
+    }
+    if (dto.checkOut !== undefined) {
+      record.checkOut = dto.checkOut === null ? null : withSeconds(dto.checkOut);
+    }
     this.assertTimes(record.checkIn, record.checkOut);
     if (dto.status !== undefined) record.status = dto.status;
-    if (dto.notes !== undefined) record.notes = dto.notes;
+    if (dto.notes !== undefined) record.notes = dto.notes || null;
+    if (dto.shiftId !== undefined) {
+      await this.assertShift(dto.shiftId);
+      record.shiftId = dto.shiftId;
+    }
+    if (dto.overtimeMinutes !== undefined) {
+      record.overtimeMinutes = dto.overtimeMinutes;
+    }
     await this.records.save(record);
     return this.findOne(id);
+  }
+
+  private async assertShift(id?: number) {
+    if (id !== undefined && !(await this.shifts.existsBy({ id }))) {
+      throw new BadRequestException('shiftId does not exist');
+    }
   }
 
   private assertTimes(checkIn: string | null, checkOut: string | null) {

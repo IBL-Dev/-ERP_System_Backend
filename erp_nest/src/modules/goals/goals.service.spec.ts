@@ -1,6 +1,8 @@
 import { ConflictException } from '@nestjs/common';
 import type { Repository } from 'typeorm';
 import type { User } from '../users/entities/user.entity.js';
+import { GoalComment } from './entities/goal-comment.entity.js';
+import { GoalTask } from './entities/goal-task.entity.js';
 import { Goal, GoalStatus } from './entities/goal.entity.js';
 import { GoalsService } from './goals.service.js';
 
@@ -9,9 +11,17 @@ function createService(status: GoalStatus) {
   const save = vi.fn((value: Goal) => Promise.resolve(value));
   const repo = {
     findOne: () => Promise.resolve(goal),
+    findBy: () => Promise.resolve([]),
+    find: () => Promise.resolve([]),
     save,
   } as unknown as Repository<Goal>;
-  return { service: new GoalsService(repo, {} as Repository<User>), save };
+  const service = new GoalsService(
+    repo,
+    repo as unknown as Repository<GoalTask>,
+    repo as unknown as Repository<GoalComment>,
+    {} as Repository<User>,
+  );
+  return { service, save };
 }
 
 describe('GoalsService.updateStatus', () => {

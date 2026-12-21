@@ -13,10 +13,11 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { SessionAuthGuard } from '../../common/guards/session-auth.guard.js';
-import { HR_STAFF } from '../../common/hr-access.js';
+import { HR_STAFF, PAYROLL_READERS } from '../../common/hr-access.js';
 import type { AuthenticatedUser } from '../../common/types/auth.types.js';
 import {
   CreateEmployeeDto,
+  CreateSalaryChangeDto,
   EmployeeQueryDto,
   UpdateEmployeeDto,
 } from './dto/employee.dto.js';
@@ -31,13 +32,19 @@ export class EmployeesController {
 
   /** Also feeds the employee and Reporting Person dropdowns. */
   @Get()
-  async findAll(@Query() query: EmployeeQueryDto) {
-    return { employees: await this.employeesService.findAll(query) };
+  async findAll(
+    @Query() query: EmployeeQueryDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return { employees: await this.employeesService.findAll(query, actor) };
   }
 
   @Get(':id')
-  async findOne(@Param('id', ParseIntPipe) id: number) {
-    return { employee: await this.employeesService.findOne(id) };
+  async findOne(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return { employee: await this.employeesService.findOne(id, actor) };
   }
 
   @Post()
@@ -53,8 +60,25 @@ export class EmployeesController {
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateEmployeeDto,
+    @CurrentUser() actor: AuthenticatedUser,
   ) {
-    const employee = await this.employeesService.update(id, dto);
+    const employee = await this.employeesService.update(id, dto, actor);
     return { message: 'Employee updated successfully', employee };
+  }
+
+  /** Salary figures: Hr_manager, Hr_executive and Super Admin only. */
+  @Post(':id/salary-changes')
+  @Roles(...PAYROLL_READERS)
+  async addSalaryChange(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateSalaryChangeDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    const employee = await this.employeesService.addSalaryChange(
+      id,
+      dto,
+      actor,
+    );
+    return { message: 'Salary change recorded successfully', employee };
   }
 }

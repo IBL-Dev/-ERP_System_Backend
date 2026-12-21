@@ -11,7 +11,7 @@ import {
   CreatedAtColumn,
   UpdatedAtColumn,
 } from '../../../common/utils/columns.js';
-import { User } from '../../users/entities/user.entity.js';
+import { User } from '../../users/entities/user-profile.entity.js';
 
 export enum AttendanceStatus {
   PRESENT = 'PRESENT',
@@ -50,6 +50,14 @@ export class AttendanceRecord {
 
   @Column({ name: 'notes', type: 'varchar', length: 255, nullable: true })
   notes: string | null;
+
+  /** The shift the person worked that day (optional). */
+  @Column({ name: 'shift_id', type: 'int', nullable: true })
+  shiftId: number | null;
+
+  /** Overtime entered by hand, in minutes. NULL = worked out from the times. */
+  @Column({ name: 'overtime_minutes', type: 'int', unsigned: true, nullable: true })
+  overtimeMinutes: number | null;
 
   @Column({ name: 'recorded_by', type: 'int', nullable: true })
   recordedBy: number | null;

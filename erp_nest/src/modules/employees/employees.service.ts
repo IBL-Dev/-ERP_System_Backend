@@ -7,7 +7,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
+import { canSeeSalary } from '../../common/hr-access.js';
 import type { AuthenticatedUser } from '../../common/types/auth.types.js';
 import {
   assertEmployeeExists,
@@ -17,6 +18,7 @@ import {
 import type { PersonRef } from '../../common/utils/person.js';
 import { BCRYPT_SALT_ROUNDS } from '../auth/auth.service.js';
 import { Department } from '../departments/entities/department.entity.js';
+import { JobPosition } from '../job-positions/entities/job-position.entity.js';
 import { Role } from '../roles/entities/role.entity.js';
 import { RoleName } from '../roles/enums/role-name.enum.js';
 import { UserProfile } from '../users/entities/user-profile.entity.js';
@@ -25,9 +27,12 @@ import { User } from '../users/entities/user.entity.js';
 import { WorkShift } from '../work-shifts/entities/work-shift.entity.js';
 import type {
   CreateEmployeeDto,
+  CreateSalaryChangeDto,
   EmployeeQueryDto,
   UpdateEmployeeDto,
 } from './dto/employee.dto.js';
+import type { ContractType } from './dto/employee.dto.js';
+import { SalaryChange } from './entities/salary-change.entity.js';
 
 /** Admin and Super Admin accounts are managed through /api/admins, not here. */
 const NOT_EMPLOYEES = [RoleName.SUPER_ADMIN, RoleName.ADMIN];
@@ -44,11 +49,26 @@ export interface EmployeeResponse {
   status: UserProfileStatus;
   emergencyContact: string | null;
   department: { id: number; name: string } | null;
+  position: { id: number; name: string } | null;
+  address: string | null;
+  dateOfBirth: string | null;
+  contract: {
+    type: ContractType;
+    start: string | null;
+    end: string | null;
+  } | null;
+  /** Newest first. null when the caller may not see salaries. */
+  salaryHistory:
+    | { id: number; effectiveDate: string; amount: number; reason: string }[]
+    | null;
   reportingManager: PersonRef | null;
   shift: { id: number; name: string; startTime: string; endTime: string } | null;
 }
 
-function toEmployee(user: User): EmployeeResponse {
+function toEmployee(
+  user: User,
+  salaryHistory: SalaryChange[] | null,
+): EmployeeResponse {
   const { profile } = user;
   return {
     id: user.id,
@@ -63,6 +83,26 @@ function toEmployee(user: User): EmployeeResponse {
     emergencyContact: profile.emergencyContact,
     department: profile.department
       ? { id: profile.department.id, name: profile.department.name }
+      : null,
+    position: profile.position
+      ? { id: profile.position.id, name: profile.position.name }
+      : null,
+    address: profile.address,
+    dateOfBirth: profile.dateOfBirth,
+    contract: profile.contractType
+      ? {
+          type: profile.contractType,
+          start: profile.contractStart,
+          end: profile.contractEnd,
+        }
+      : null,
+    salaryHistory: salaryHistory
+      ? salaryHistory.map((c) => ({
+          id: c.id,
+          effectiveDate: c.effectiveDate,
+          amount: c.amount,
+          reason: c.reason,
+        }))
       : null,
     reportingManager: personRef(profile.reportingManager),
     shift: profile.shift
@@ -88,9 +128,16 @@ export class EmployeesService {
     private readonly departments: Repository<Department>,
     @InjectRepository(WorkShift)
     private readonly shifts: Repository<WorkShift>,
+    @InjectRepository(JobPosition)
+    private readonly positions: Repository<JobPosition>,
+    @InjectRepository(SalaryChange)
+    private readonly salaryChanges: Repository<SalaryChange>,
   ) {}
 
-  async findAll(filter: EmployeeQueryDto): Promise<EmployeeResponse[]> {
+  async findAll(
+    filter: EmployeeQueryDto,
+    actor: AuthenticatedUser,
+  ): Promise<EmployeeResponse[]> {
     const query = this.baseQuery().orderBy('user.id', 'ASC');
     if (filter.departmentId !== undefined) {
       query.andWhere('profile.departmentId = :departmentId', {
@@ -113,15 +160,46 @@ export class EmployeesService {
         { search: `%${filter.search}%` },
       );
     }
-    return (await query.getMany()).map(toEmployee);
+    const users = await query.getMany();
+    const history = await this.salaryHistoryFor(
+      users.map((u) => u.id),
+      actor.role,
+    );
+    return users.map((u) => toEmployee(u, history?.get(u.id) ?? (history ? [] : null)));
   }
 
-  async findOne(id: number): Promise<EmployeeResponse> {
+  async findOne(
+    id: number,
+    actor: AuthenticatedUser,
+  ): Promise<EmployeeResponse> {
     const user = await this.baseQuery()
       .andWhere('user.id = :id', { id })
       .getOne();
     if (!user) throw new NotFoundException('Employee not found');
-    return toEmployee(user);
+    const history = await this.salaryHistoryFor([id], actor.role);
+    return toEmployee(user, history ? (history.get(id) ?? []) : null);
+  }
+
+  /**
+   * Adds a salary change. The history is append-only: the newest effective
+   * date is the current salary.
+   */
+  async addSalaryChange(
+    id: number,
+    dto: CreateSalaryChangeDto,
+    actor: AuthenticatedUser,
+  ): Promise<EmployeeResponse> {
+    await this.findOne(id, actor);
+    await this.salaryChanges.save(
+      this.salaryChanges.create({
+        userId: id,
+        effectiveDate: dto.effectiveDate,
+        amount: dto.amount,
+        reason: dto.reason,
+        recordedBy: actor.id,
+      }),
+    );
+    return this.findOne(id, actor);
   }
 
   async create(
@@ -134,6 +212,11 @@ export class EmployeesService {
 
     await this.assertDepartment(dto.departmentId);
     await this.assertShift(dto.shiftId);
+    await this.assertPosition(dto.positionId);
+    this.assertContractDates(dto.contractStart, dto.contractEnd);
+    if (dto.salary !== undefined && !canSeeSalary(actor.role)) {
+      throw new ForbiddenException('You cannot set a salary');
+    }
     if (dto.reportingManagerId !== undefined) {
       await assertEmployeeExists(
         this.users,
@@ -170,11 +253,29 @@ export class EmployeesService {
             reportingManagerId: dto.reportingManagerId ?? null,
             shiftId: dto.shiftId ?? null,
             emergencyContact: dto.emergencyContact ?? null,
+            positionId: dto.positionId ?? null,
+            address: dto.address ?? null,
+            dateOfBirth: dto.dateOfBirth ?? null,
+            contractType: dto.contractType ?? null,
+            contractStart: dto.contractStart ?? null,
+            contractEnd: dto.contractEnd ?? null,
           }),
         );
+        if (dto.salary !== undefined) {
+          await manager.save(
+            manager.create(SalaryChange, {
+              userId: user.id,
+              effectiveDate:
+                dto.hireDate ?? new Date().toISOString().slice(0, 10),
+              amount: dto.salary,
+              reason: 'Starting salary',
+              recordedBy: actor.id,
+            }),
+          );
+        }
         return user.id;
       });
-      return await this.findOne(userId);
+      return await this.findOne(userId, actor);
     } catch (error) {
       if (isDuplicateEntry(error)) {
         throw new ConflictException('A user with this email already exists');
@@ -183,23 +284,34 @@ export class EmployeesService {
     }
   }
 
-  async update(id: number, dto: UpdateEmployeeDto): Promise<EmployeeResponse> {
+  async update(
+    id: number,
+    dto: UpdateEmployeeDto,
+    actor: AuthenticatedUser,
+  ): Promise<EmployeeResponse> {
     const changes = Object.fromEntries(
       Object.entries(dto).filter(([, value]) => value !== undefined),
     );
     if (Object.keys(changes).length === 0) {
       throw new BadRequestException('Send at least one field to update');
     }
-    await this.findOne(id); // 404 for a missing user and for admin accounts
+    const current = await this.findOne(id, actor); // 404 for a missing user and for admin accounts
 
     await this.assertDepartment(dto.departmentId);
+    if (dto.positionId) await this.assertPosition(dto.positionId);
+    this.assertContractDates(
+      dto.contractStart ?? current.contract?.start ?? undefined,
+      dto.contractEnd === undefined
+        ? (current.contract?.end ?? undefined)
+        : (dto.contractEnd ?? undefined),
+    );
     if (dto.shiftId) await this.assertShift(dto.shiftId);
     if (dto.reportingManagerId) {
       await this.assertNoReportingLoop(id, dto.reportingManagerId);
     }
 
     await this.profiles.update({ userId: id }, changes);
-    return this.findOne(id);
+    return this.findOne(id, actor);
   }
 
   /**
@@ -223,6 +335,40 @@ export class EmployeesService {
     if (id !== undefined && !(await this.departments.existsBy({ id }))) {
       throw new BadRequestException('departmentId does not exist');
     }
+  }
+
+  private async assertPosition(id?: number) {
+    if (id !== undefined && !(await this.positions.existsBy({ id }))) {
+      throw new BadRequestException('positionId does not exist');
+    }
+  }
+
+  private assertContractDates(start?: string, end?: string) {
+    if (start && end && end < start) {
+      throw new BadRequestException(
+        'The contract end must not be before its start',
+      );
+    }
+  }
+
+  /** null when the caller may not see salaries; otherwise newest first per user. */
+  private async salaryHistoryFor(
+    ids: number[],
+    role: AuthenticatedUser['role'],
+  ): Promise<Map<number, SalaryChange[]> | null> {
+    if (!canSeeSalary(role)) return null;
+    const map = new Map<number, SalaryChange[]>();
+    if (ids.length === 0) return map;
+    const rows = await this.salaryChanges.find({
+      where: { userId: In(ids) },
+      order: { effectiveDate: 'DESC', id: 'DESC' },
+    });
+    for (const row of rows) {
+      const list = map.get(row.userId) ?? [];
+      list.push(row);
+      map.set(row.userId, list);
+    }
+    return map;
   }
 
   private async assertShift(id?: number) {
@@ -256,6 +402,7 @@ export class EmployeesService {
       .innerJoinAndSelect('user.profile', 'profile')
       .leftJoinAndSelect('profile.department', 'department')
       .leftJoinAndSelect('profile.shift', 'shift')
+      .leftJoinAndSelect('profile.position', 'position')
       .leftJoinAndSelect('profile.reportingManager', 'manager')
       .leftJoinAndSelect('manager.profile', 'managerProfile')
       .where('role.name NOT IN (:...notEmployees)', {

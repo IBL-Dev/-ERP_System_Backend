@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsEnum,
   IsInt,
   IsNumber,
   IsOptional,
@@ -11,6 +12,8 @@ import {
 } from 'class-validator';
 import { EmployeeDateFilterDto } from '../../../common/dto/list-filters.dto.js';
 import { IsDateOnly } from '../../../common/dto/validators.js';
+
+import { OvertimeStatus } from '../entities/overtime-record.entity.js';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -35,6 +38,17 @@ export class CreateOvertimeDto {
   @IsString()
   @MaxLength(255)
   reason?: string;
+
+  /** Amount paid for each overtime hour. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  rate?: number;
+
+  /** PENDING by default. APPROVED / REJECTED records the caller as the approver. */
+  @IsOptional()
+  @IsEnum(OvertimeStatus)
+  status?: OvertimeStatus;
 }
 
 /** The employee of a record cannot be changed. */
@@ -54,6 +68,21 @@ export class UpdateOvertimeDto {
   @IsString()
   @MaxLength(255)
   reason?: string;
+
+  /** Amount paid for each overtime hour. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  rate?: number;
+
+  /** PENDING by default. APPROVED / REJECTED records the caller as the approver. */
+  @IsOptional()
+  @IsEnum(OvertimeStatus)
+  status?: OvertimeStatus;
 }
 
-export class OvertimeQueryDto extends EmployeeDateFilterDto {}
+export class OvertimeQueryDto extends EmployeeDateFilterDto {
+  @IsOptional()
+  @IsEnum(OvertimeStatus)
+  status?: OvertimeStatus;
+}

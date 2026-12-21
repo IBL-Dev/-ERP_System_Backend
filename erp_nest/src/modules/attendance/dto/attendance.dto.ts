@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsEnum,
   IsInt,
+  Min,
   IsOptional,
   IsPositive,
   IsString,
@@ -41,17 +42,30 @@ export class CreateAttendanceDto {
   @IsString()
   @MaxLength(255)
   notes?: string;
+
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  shiftId?: number;
+
+  /** Overtime entered by hand, in minutes. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  overtimeMinutes?: number;
 }
 
 /** The employee and the date of a record cannot be changed. */
 export class UpdateAttendanceDto {
   @IsOptional()
   @IsTimeOnly()
-  checkIn?: string;
+  /** null clears the time (for example when a day is corrected to absent). */
+  checkIn?: string | null;
 
   @IsOptional()
   @IsTimeOnly()
-  checkOut?: string;
+  /** null clears the time. */
+  checkOut?: string | null;
 
   @IsOptional()
   @IsEnum(AttendanceStatus)
@@ -61,7 +75,20 @@ export class UpdateAttendanceDto {
   @Transform(trim)
   @IsString()
   @MaxLength(255)
-  notes?: string;
+  /** null or an empty text clears the note. */
+  notes?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  shiftId?: number;
+
+  /** Overtime entered by hand, in minutes. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  /** null goes back to working overtime out from the times. */
+  overtimeMinutes?: number | null;
 }
 
 export class AttendanceQueryDto extends EmployeeDateFilterDto {

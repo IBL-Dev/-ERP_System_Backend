@@ -3,7 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from '../users/users.module.js';
 import { TrainingEnrollment } from './entities/training-enrollment.entity.js';
 import { Training } from './entities/training.entity.js';
-import { TrainingController } from './training.controller.js';
+import { TrainingController, TrainingRecordsController } from './training.controller.js';
 import { TrainingService } from './training.service.js';
 
 @Module({
@@ -11,7 +11,7 @@ import { TrainingService } from './training.service.js';
     TypeOrmModule.forFeature([Training, TrainingEnrollment]),
     UsersModule,
   ],
-  controllers: [TrainingController],
+  controllers: [TrainingController, TrainingRecordsController],
   providers: [TrainingService],
 })
 export class TrainingModule {}

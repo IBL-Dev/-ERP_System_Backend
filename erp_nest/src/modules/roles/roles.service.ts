@@ -18,6 +18,11 @@ export class RolesService {
     @InjectRepository(Role) private readonly roles: Repository<Role>,
   ) {}
 
+  /** Every role, by id. */
+  findAll(): Promise<Role[]> {
+    return this.roles.find({ order: { id: 'ASC' } });
+  }
+
   /**
    * Creates a role. A role is only a name: it gets no access by itself,
    * because routes list the roles they allow with @Roles().

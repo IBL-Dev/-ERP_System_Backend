@@ -20,6 +20,7 @@ import {
   OvertimeQueryDto,
   UpdateOvertimeDto,
 } from './dto/overtime.dto.js';
+import { OvertimeStatus } from './entities/overtime-record.entity.js';
 import { OvertimeService } from './overtime.service.js';
 
 /** HR12. Admin, Hr_manager and Hr_executive: view, add, update (Super Admin always). */
@@ -62,8 +63,35 @@ export class OvertimeController {
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateOvertimeDto,
+    @CurrentUser() actor: AuthenticatedUser,
   ) {
-    const overtime = await this.overtimeService.update(id, dto);
+    const overtime = await this.overtimeService.update(id, dto, actor);
     return { message: 'Overtime updated successfully', overtime };
+  }
+
+  @Post(':id/approve')
+  async approve(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    const overtime = await this.overtimeService.decide(
+      id,
+      OvertimeStatus.APPROVED,
+      actor,
+    );
+    return { message: 'Overtime approved successfully', overtime };
+  }
+
+  @Post(':id/reject')
+  async reject(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    const overtime = await this.overtimeService.decide(
+      id,
+      OvertimeStatus.REJECTED,
+      actor,
+    );
+    return { message: 'Overtime rejected successfully', overtime };
   }
 }

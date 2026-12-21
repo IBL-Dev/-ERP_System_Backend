@@ -16,6 +16,8 @@ import { SessionAuthGuard } from '../../common/guards/session-auth.guard.js';
 import { HR_MANAGEMENT } from '../../common/hr-access.js';
 import type { AuthenticatedUser } from '../../common/types/auth.types.js';
 import {
+  AdvanceReviewDto,
+  CreateReviewCommentDto,
   CreateReviewDto,
   ReviewQueryDto,
   UpdateReviewDto,
@@ -61,5 +63,25 @@ export class PerformanceReviewsController {
   ) {
     const review = await this.reviewsService.update(id, dto, actor);
     return { message: 'Performance review updated successfully', review };
+  }
+
+  @Post(':id/advance')
+  async advance(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AdvanceReviewDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    const review = await this.reviewsService.advance(id, dto, actor);
+    return { message: 'Performance review advanced successfully', review };
+  }
+
+  @Post(':id/comments')
+  async addComment(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateReviewCommentDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    const review = await this.reviewsService.addComment(id, dto, actor);
+    return { message: 'Comment added successfully', review };
   }
 }

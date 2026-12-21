@@ -6,6 +6,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
@@ -16,6 +17,9 @@ import { HR_STAFF } from '../../common/hr-access.js';
 import type { AuthenticatedUser } from '../../common/types/auth.types.js';
 import {
   CreateTrainingDto,
+  CreateTrainingRecordDto,
+  TrainingRecordQueryDto,
+  UpdateTrainingRecordDto,
   EnrollEmployeeDto,
   UpdateEnrollmentDto,
   UpdateTrainingDto,
@@ -84,5 +88,40 @@ export class TrainingController {
       dto,
     );
     return { message: 'Enrollment updated successfully', training };
+  }
+}
+
+/**
+ * The Training screen shows one row per employee. These routes give it that
+ * shape on top of trainings + enrollments. Same access as /api/trainings.
+ */
+@Controller('api/training-records')
+@UseGuards(SessionAuthGuard, RolesGuard)
+@Roles(...HR_STAFF)
+export class TrainingRecordsController {
+  constructor(private readonly trainingService: TrainingService) {}
+
+  @Get()
+  async findAll(@Query() query: TrainingRecordQueryDto) {
+    return { records: await this.trainingService.findRecords(query) };
+  }
+
+  @Post()
+  async create(
+    @Body() dto: CreateTrainingRecordDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    const record = await this.trainingService.createRecord(dto, actor);
+    return { message: 'Training recorded successfully', record };
+  }
+
+  @Patch(':id')
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateTrainingRecordDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    const record = await this.trainingService.updateRecord(id, dto, actor);
+    return { message: 'Training updated successfully', record };
   }
 }

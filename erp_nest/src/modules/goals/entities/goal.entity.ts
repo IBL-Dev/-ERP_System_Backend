@@ -46,6 +46,10 @@ export class Goal {
   })
   status: GoalStatus;
 
+  /** 0-100. Worked out from the to-do list when the goal has one. */
+  @Column({ name: 'progress', type: 'tinyint', unsigned: true, default: 0 })
+  progress: number;
+
   @Column({ name: 'created_by', type: 'int', nullable: true })
   createdBy: number | null;
 

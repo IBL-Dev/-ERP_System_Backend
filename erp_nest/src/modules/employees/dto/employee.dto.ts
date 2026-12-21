@@ -2,6 +2,8 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsEmail,
   IsEnum,
+  IsIn,
+  IsNumber,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -16,6 +18,9 @@ import { UserProfileStatus } from '../../users/enums/user-profile-status.enum.js
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
+
+export const CONTRACT_TYPES = ['permanent', 'fixed-term', 'probation'] as const;
+export type ContractType = (typeof CONTRACT_TYPES)[number];
 
 const PHONE = /^[0-9+()\-\s]{7,20}$/;
 const PHONE_MESSAGE = 'phone must contain 7-20 digits, spaces or + - ( )';
@@ -81,6 +86,39 @@ export class CreateEmployeeDto {
   @IsString()
   @MaxLength(100)
   emergencyContact?: string;
+
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  positionId?: number;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(255)
+  address?: string;
+
+  @IsOptional()
+  @IsDateOnly()
+  dateOfBirth?: string;
+
+  @IsOptional()
+  @IsIn(CONTRACT_TYPES)
+  contractType?: ContractType;
+
+  @IsOptional()
+  @IsDateOnly()
+  contractStart?: string;
+
+  @IsOptional()
+  @IsDateOnly()
+  contractEnd?: string;
+
+  /** Starting monthly basic salary. Only Hr_manager, Hr_executive and Super Admin may set it. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsPositive()
+  salary?: number;
 }
 
 /** Email, password and role are not changed here. null clears a link. */
@@ -134,6 +172,35 @@ export class UpdateEmployeeDto {
   @IsInt()
   @IsPositive()
   shiftId?: number | null;
+
+  /** null removes the position. */
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  positionId?: number | null;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(255)
+  address?: string;
+
+  @IsOptional()
+  @IsDateOnly()
+  dateOfBirth?: string;
+
+  @IsOptional()
+  @IsIn(CONTRACT_TYPES)
+  contractType?: ContractType;
+
+  @IsOptional()
+  @IsDateOnly()
+  contractStart?: string;
+
+  /** null makes the contract open-ended. */
+  @IsOptional()
+  @IsDateOnly()
+  contractEnd?: string | null;
 }
 
 export class EmployeeQueryDto {
@@ -159,4 +226,19 @@ export class EmployeeQueryDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+}
+
+export class CreateSalaryChangeDto {
+  @IsDateOnly()
+  effectiveDate: string;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsPositive()
+  amount: number;
+
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  reason: string;
 }
