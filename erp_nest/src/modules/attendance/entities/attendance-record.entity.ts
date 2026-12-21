@@ -11,7 +11,7 @@ import {
   CreatedAtColumn,
   UpdatedAtColumn,
 } from '../../../common/utils/columns.js';
-import { User } from '../../users/entities/user-profile.entity.js';
+import { User } from '../../users/entities/user.entity.js';
 
 export enum AttendanceStatus {
   PRESENT = 'PRESENT',
