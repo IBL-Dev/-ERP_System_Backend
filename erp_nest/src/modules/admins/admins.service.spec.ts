@@ -34,6 +34,23 @@ function createService(options: {
       : options.adminRole;
 
   const update = vi.fn(() => Promise.resolve({ affected: 1 }));
+  const find = vi.fn(() =>
+    Promise.resolve([
+      {
+        id: 10,
+        email: 'a@example.com',
+        isActive: true,
+        role: { id: 2, name: RoleName.ADMIN },
+        profile: {
+          firstName: 'Ann',
+          lastName: 'Admin',
+          phone: null,
+          hireDate: '2025-01-15',
+          department: { id: 1, name: 'Administration' },
+        },
+      },
+    ]),
+  );
   const register = vi.fn(() => Promise.resolve({ id: 10 }));
   const getUserResponse = vi.fn(() => Promise.resolve({ id: 10 }));
 
@@ -45,6 +62,7 @@ function createService(options: {
     } as unknown as DataSource,
     { register, getUserResponse } as unknown as AuthService,
     {
+      find,
       findOne: () =>
         Promise.resolve(
           targetRole === null ? null : { id: 10, role: { name: targetRole } },
@@ -55,7 +73,7 @@ function createService(options: {
       existsBy: () => Promise.resolve(departmentExists),
     } as unknown as Repository<Department>,
   );
-  return { service, update, register };
+  return { service, update, register, find };
 }
 
 const newAdmin = {
@@ -64,6 +82,30 @@ const newAdmin = {
   firstName: 'New',
   lastName: 'Admin',
 };
+
+describe('AdminsService.findAll', () => {
+  it('lists only admin-role accounts, mapped without secrets', async () => {
+    const { service, find } = createService({});
+    const admins = await service.findAll();
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { role: { name: RoleName.ADMIN } } }),
+    );
+    expect(admins).toEqual([
+      {
+        id: 10,
+        email: 'a@example.com',
+        isActive: true,
+        role: { id: 2, name: RoleName.ADMIN },
+        firstName: 'Ann',
+        lastName: 'Admin',
+        phone: null,
+        department: { id: 1, name: 'Administration' },
+        hireDate: '2025-01-15',
+      },
+    ]);
+    expect(JSON.stringify(admins)).not.toContain('password');
+  });
+});
 
 describe('AdminsService.create', () => {
   it('always uses the admin role, the configured department and the actor', async () => {

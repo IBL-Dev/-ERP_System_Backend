@@ -9,11 +9,14 @@ import {
 } from 'typeorm';
 import type { Relation } from 'typeorm';
 import { Department } from '../../departments/entities/department.entity.js';
+import { WorkShift } from '../../work-shifts/entities/work-shift.entity.js';
 import { UserProfileStatus } from '../enums/user-profile-status.enum.js';
 import { User } from './user.entity.js';
 
 @Entity({ name: 'user_profiles' })
 @Index('IDX_user_profiles_department_id', ['departmentId'])
+@Index('IDX_user_profiles_reporting_manager_id', ['reportingManagerId'])
+@Index('IDX_user_profiles_shift_id', ['shiftId'])
 export class UserProfile {
   /** Primary key AND foreign key to users.id (One-to-One). */
   @PrimaryColumn({ name: 'user_id', type: 'int' })
@@ -51,6 +54,13 @@ export class UserProfile {
   })
   emergencyContact: string | null;
 
+  /** Reporting Person: users.id of this employee's manager (self-reference). */
+  @Column({ name: 'reporting_manager_id', type: 'int', nullable: true })
+  reportingManagerId: number | null;
+
+  @Column({ name: 'shift_id', type: 'int', nullable: true })
+  shiftId: number | null;
+
   /** Deleting the user deletes the profile (ON DELETE CASCADE). */
   @OneToOne(() => User, (user) => user.profile, {
     nullable: false,
@@ -72,4 +82,20 @@ export class UserProfile {
     foreignKeyConstraintName: 'FK_user_profiles_department_id',
   })
   department: Relation<Department> | null;
+
+  /** The reporting person (manager). Cleared if that user is removed. */
+  @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({
+    name: 'reporting_manager_id',
+    foreignKeyConstraintName: 'FK_user_profiles_reporting_manager_id',
+  })
+  reportingManager: Relation<User> | null;
+
+  /** The assigned work shift, optional. */
+  @ManyToOne(() => WorkShift, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({
+    name: 'shift_id',
+    foreignKeyConstraintName: 'FK_user_profiles_shift_id',
+  })
+  shift: Relation<WorkShift> | null;
 }

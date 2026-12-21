@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   ParseIntPipe,
   Patch,
@@ -23,6 +24,12 @@ import { UpdateAdminDto } from './dto/update-admin.dto.js';
 @Roles(RoleName.SUPER_ADMIN)
 export class AdminsController {
   constructor(private readonly adminsService: AdminsService) {}
+
+  /** GET /api/admins - list the admin accounts. */
+  @Get()
+  async findAll() {
+    return { admins: await this.adminsService.findAll() };
+  }
 
   /** POST /api/admins - create an admin account. */
   @Post()

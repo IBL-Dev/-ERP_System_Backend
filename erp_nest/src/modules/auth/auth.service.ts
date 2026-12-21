@@ -39,6 +39,24 @@ export interface UserResponse {
   hireDate: string | null;
 }
 
+/** Maps a user loaded with role + profile.department to the API shape. */
+export function toUserResponse(user: User): UserResponse {
+  const { profile } = user;
+  return {
+    id: user.id,
+    email: user.email,
+    isActive: user.isActive,
+    role: { id: user.role.id, name: user.role.name },
+    firstName: profile?.firstName ?? null,
+    lastName: profile?.lastName ?? null,
+    phone: profile?.phone ?? null,
+    department: profile?.department
+      ? { id: profile.department.id, name: profile.department.name }
+      : null,
+    hireDate: profile?.hireDate ?? null,
+  };
+}
+
 @Injectable()
 export class AuthService {
   /**
@@ -183,19 +201,6 @@ export class AuthService {
       throw new UnauthorizedException('Authentication required');
     }
 
-    const { profile } = user;
-    return {
-      id: user.id,
-      email: user.email,
-      isActive: user.isActive,
-      role: { id: user.role.id, name: user.role.name },
-      firstName: profile?.firstName ?? null,
-      lastName: profile?.lastName ?? null,
-      phone: profile?.phone ?? null,
-      department: profile?.department
-        ? { id: profile.department.id, name: profile.department.name }
-        : null,
-      hireDate: profile?.hireDate ?? null,
-    };
+    return toUserResponse(user);
   }
 }

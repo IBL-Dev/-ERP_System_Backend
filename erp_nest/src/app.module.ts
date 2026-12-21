@@ -11,6 +11,15 @@ import { HealthModule } from './health/health.module.js';
 import { AdminsModule } from './modules/admins/admins.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { DepartmentsModule } from './modules/departments/departments.module.js';
+import { AttendanceModule } from './modules/attendance/attendance.module.js';
+import { EmployeesModule } from './modules/employees/employees.module.js';
+import { GoalsModule } from './modules/goals/goals.module.js';
+import { LeaveModule } from './modules/leave/leave.module.js';
+import { OvertimeModule } from './modules/overtime/overtime.module.js';
+import { PayrollModule } from './modules/payroll/payroll.module.js';
+import { PerformanceReviewsModule } from './modules/performance-reviews/performance-reviews.module.js';
+import { TrainingModule } from './modules/training/training.module.js';
+import { WorkShiftsModule } from './modules/work-shifts/work-shifts.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -49,7 +58,17 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     // Phase 3: Authorization (Super Admin: admin accounts, new roles)
     AdminsModule,
-    // Business modules (HR, Supplier, Inventory, ...) will be added here later.
+    // Phase 5: HR (departments are registered above)
+    WorkShiftsModule,
+    EmployeesModule,
+    AttendanceModule,
+    OvertimeModule,
+    LeaveModule,
+    GoalsModule,
+    PerformanceReviewsModule,
+    TrainingModule,
+    PayrollModule,
+    // Business modules (Supplier, Inventory, ...) will be added here later.
   ],
   controllers: [AppController],
   providers: [

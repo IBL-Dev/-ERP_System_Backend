@@ -10,6 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import type { AuthenticatedUser } from '../../common/types/auth.types.js';
 import { AuthService } from '../auth/auth.service.js';
+import { toUserResponse } from '../auth/auth.service.js';
 import type { UserResponse } from '../auth/auth.service.js';
 import { Department } from '../departments/entities/department.entity.js';
 import { Role } from '../roles/entities/role.entity.js';
@@ -31,6 +32,16 @@ export class AdminsService {
     @InjectRepository(Department)
     private readonly departments: Repository<Department>,
   ) {}
+
+  /** All admin accounts (never super_admin or any other role), oldest first. */
+  async findAll(): Promise<UserResponse[]> {
+    const admins = await this.users.find({
+      where: { role: { name: RoleName.ADMIN } },
+      relations: { role: true, profile: { department: true } },
+      order: { id: 'ASC' },
+    });
+    return admins.map(toUserResponse);
+  }
 
   /**
    * Creates an admin account. The existing AuthService.register does the

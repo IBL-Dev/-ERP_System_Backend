@@ -150,6 +150,9 @@ describe('Unauthenticated requests get 401', () => {
     request(app.http).patch('/api/admins/1').send({}).expect(401));
   it('POST /api/roles', () =>
     request(app.http).post('/api/roles').send({}).expect(401));
+  it('GET /api/admins', () => request(app.http).get('/api/admins').expect(401));
+  it('GET /api/departments', () =>
+    request(app.http).get('/api/departments').expect(401));
 });
 
 describe('Users without permission get 403 on Super Admin endpoints', () => {
@@ -180,6 +183,28 @@ describe('Users without permission get 403 on Super Admin endpoints', () => {
         .expect(403);
     });
   }
+
+  it('hrmanager and hrexec cannot list admins', async () => {
+    for (const who of ['hrmanager', 'hrexec']) {
+      const agent = await loggedIn(who);
+      await agent.get('/api/admins').expect(403);
+    }
+  });
+
+  it('hrmanager and hrexec can read, but not create, departments', async () => {
+    for (const who of ['hrmanager', 'hrexec']) {
+      const agent = await loggedIn(who);
+      await agent.get('/api/departments').expect(200);
+      await agent.post('/api/departments').send({ name: 'E2E_x' }).expect(403);
+    }
+  });
+
+  it('admin cannot list admin accounts but can list departments', async () => {
+    const agent = await loggedIn('admin');
+    await agent.get('/api/admins').expect(403);
+    const res = await agent.get('/api/departments').expect(200);
+    expect(res.body.departments.length).toBeGreaterThan(0);
+  });
 
   it('admin cannot create an admin through the existing register endpoint either', async () => {
     const agent = await loggedIn('admin');
@@ -259,6 +284,30 @@ describe('Super Admin: create admin account', () => {
       .post('/api/admins')
       .send({ ...newAdminBody('bad'), password: 'short' })
       .expect(400);
+  });
+});
+
+describe('Super Admin: list admin accounts', () => {
+  useFreshApp();
+
+  it('returns admin accounts only, without secrets', async () => {
+    const agent = await loggedIn('super');
+    const res = await agent.get('/api/admins').expect(200);
+    const admins: { email: string; role: { name: string } }[] =
+      res.body.admins;
+    expect(admins.length).toBeGreaterThan(0);
+    expect(admins.every((a) => a.role.name === 'admin')).toBe(true);
+    expect(admins.some((a) => a.email === email('super'))).toBe(false);
+    expect(admins.some((a) => a.email === email('target_admin'))).toBe(true);
+    expect(JSON.stringify(admins)).not.toContain('password');
+  });
+
+  it('lets the super admin read the departments for the picker', async () => {
+    const agent = await loggedIn('super');
+    const res = await agent.get('/api/departments').expect(200);
+    expect(res.body.departments).toContainEqual(
+      expect.objectContaining({ id: ADMIN_DEPARTMENT_ID }),
+    );
   });
 });
 
