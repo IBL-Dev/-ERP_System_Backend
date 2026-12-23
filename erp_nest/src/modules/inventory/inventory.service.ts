@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { CategoryDto, CreateItemDto, ListDto, StockDto, TxFilterDto, UpdateItemDto } from './dto/inventory.dto.js';
-import { InventoryCategory, InventoryItem, StockTransaction } from './entities/inventory.entities.js';
+import { InventoryCategory, InventoryItem, StockTransaction } from './entities/inventory.entity.js';
 
 @Injectable()
 export class InventoryService {
@@ -56,6 +56,13 @@ export class InventoryService {
     return this.item(id);
   }
 
+  async removeItem(id: number) {
+    const item = await this.item(id);
+    const [{ n }] = await this.db.query('SELECT COUNT(*) AS n FROM goods_receipts WHERE item_id = ?', [id]);
+    if (item.quantity > 0 || Number(n) || (await this.txs.countBy({ itemId: id }))) throw new ConflictException('Item has stock or history and cannot be deleted');
+    await this.items.delete(id);
+  }
+
   /** Row lock keeps concurrent stock changes from driving quantity below zero. */
   moveStock(dto: StockDto) {
     return this.db.transaction(async (m) => {
@@ -88,6 +95,7 @@ export class InventoryService {
       .addSelect('COALESCE(SUM(i.quantity = 0),0)', 'outOfStock')
       .getRawOne<Record<string, string>>();
     const totals = Object.fromEntries(Object.entries(row ?? {}).map(([k, v]) => [k, Number(v)]));
-    return { ...totals, recent: await this.transactions({}, 10) };
+    const { inTransit } = (await this.db.query("SELECT COALESCE(SUM(quantity),0) AS inTransit FROM goods_receipts WHERE status <> 'available'"))[0];
+    return { ...totals, inTransit: Number(inTransit), recent: await this.transactions({}, 10) };
   }
 }

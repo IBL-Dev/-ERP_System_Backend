@@ -48,6 +48,8 @@ export class WarehousesController {
   @Delete('warehouses/:id') async remove(@Param('id', ParseIntPipe) id: number) {
     await this.one(id);
     if (await this.locations.countBy({ warehouseId: id })) throw new ConflictException('Warehouse has locations; deactivate it instead');
+    const [{ n }] = await this.warehouses.query('SELECT COUNT(*) AS n FROM goods_receipts WHERE warehouse_id = ?', [id]);
+    if (Number(n)) throw new ConflictException('Warehouse has stock records; deactivate it instead');
     await this.warehouses.delete(id);
   }
   @Get('warehouses/:id/locations') async byWarehouse(@Param('id', ParseIntPipe) id: number) {

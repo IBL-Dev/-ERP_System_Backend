@@ -24,7 +24,7 @@ export class UpdateItemDto {
 }
 export class StockDto {
   @IsInt() @Min(1) itemId: number;
-  @IsIn(['in', 'out']) type: 'in' | 'out';
+  @IsIn(['out']) type: 'in' | 'out';
   @IsInt() @Min(1) @Max(1_000_000) quantity: number;
   @IsOptional() @IsString() @MaxLength(255) note?: string;
 }

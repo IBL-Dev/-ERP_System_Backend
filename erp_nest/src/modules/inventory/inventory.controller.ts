@@ -21,6 +21,7 @@ export class InventoryController {
   @Get('items/:id') item(@Param('id', ParseIntPipe) id: number) { return this.s.item(id); }
   @Post('items') addItem(@Body() d: CreateItemDto) { return this.s.saveItem(d); }
   @Patch('items/:id') editItem(@Param('id', ParseIntPipe) id: number, @Body() d: UpdateItemDto) { return this.s.saveItem(d, id); }
+  @Delete('items/:id') removeItem(@Param('id', ParseIntPipe) id: number) { return this.s.removeItem(id); }
   @Get('transactions') transactions(@Query() f: TxFilterDto) { return this.s.transactions(f); }
   @Get('transactions/:id') transaction(@Param('id', ParseIntPipe) id: number) { return this.s.transaction(id); }
   @Post('transactions') move(@Body() d: StockDto) { return this.s.moveStock(d); }
