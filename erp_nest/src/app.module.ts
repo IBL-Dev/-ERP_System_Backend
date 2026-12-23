@@ -22,6 +22,7 @@ import { PerformanceReviewsModule } from './modules/performance-reviews/performa
 import { TrainingModule } from './modules/training/training.module.js';
 import { WorkShiftsModule } from './modules/work-shifts/work-shifts.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
+import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -70,6 +71,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PerformanceReviewsModule,
     TrainingModule,
     PayrollModule,
+    InventoryModule,
     // Business modules (Supplier, Inventory, ...) will be added here later.
   ],
   controllers: [AppController],
