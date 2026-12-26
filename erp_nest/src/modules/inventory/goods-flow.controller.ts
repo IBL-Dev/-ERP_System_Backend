@@ -7,7 +7,8 @@ import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { SessionAuthGuard } from '../../common/guards/session-auth.guard.js';
 import { RoleName } from '../roles/enums/role-name.enum.js';
 import { GoodsReceipt } from './entities/goods-receipt.entity.js';
-import { InventoryItem, StockTransaction } from './entities/inventory.entity.js';
+import { InventoryItem } from './entities/inventory.entity.js';
+import { makeAvailable } from './make-available.js';
 import { Warehouse } from './entities/warehouse.entity.js';
 
 class ReceiptDto {
@@ -56,8 +57,8 @@ export class GoodsFlowController {
       if (!receipt) throw new NotFoundException('Record not found');
       if (NEXT[receipt.status] !== d.status) throw new BadRequestException(`Cannot change ${receipt.status} to ${d.status}`);
       if (d.status === 'available') {
-        await m.increment(InventoryItem, { id: receipt.itemId }, 'quantity', receipt.quantity);
-        await m.save(m.create(StockTransaction, { itemId: receipt.itemId, type: 'in', quantity: receipt.quantity, note: `Goods flow #${id}` }));
+        if (receipt.poItemId) throw new BadRequestException('This delivery belongs to a purchase order. Confirm its goods receipt in Supplier to add it to stock.');
+        return makeAvailable(m, receipt, `Goods flow #${id}`);
       }
       receipt.status = d.status;
       return m.save(receipt);

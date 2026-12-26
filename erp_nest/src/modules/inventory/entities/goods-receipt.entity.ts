@@ -16,6 +16,8 @@ export class GoodsReceipt {
   @Column({ name: 'serial_no', type: 'varchar', length: 80, nullable: true, unique: true }) serialNo: string | null;
   @Column({ name: 'batch_no', type: 'varchar', length: 80, nullable: true }) batchNo: string | null;
   @Column({ name: 'expiry_date', type: 'date', nullable: true }) expiryDate: string | null;
+  /** Set when a purchase order created this expected delivery: it is then stocked by confirming the order's goods receipt. */
+  @Column({ name: 'po_item_id', type: 'int', nullable: true }) poItemId: number | null;
   @CreateDateColumn({ name: 'created_at' }) createdAt: Date;
   @UpdateDateColumn({ name: 'updated_at' }) updatedAt: Date;
 }

@@ -58,6 +58,9 @@ export class InventoryService {
 
   async removeItem(id: number) {
     const item = await this.item(id);
+    const [{ used }] = await this.db.query(
+      'SELECT (SELECT COUNT(*) FROM supplier_contract_prices WHERE item_id = ?) + (SELECT COUNT(*) FROM supplier_requisitions WHERE item_id = ?) + (SELECT COUNT(*) FROM purchase_order_items WHERE item_id = ?) AS used', [id, id, id]);
+    if (Number(used)) throw new ConflictException('Item is used by supplier contracts or purchase orders and cannot be deleted');
     const [{ n }] = await this.db.query('SELECT COUNT(*) AS n FROM goods_receipts WHERE item_id = ?', [id]);
     if (item.quantity > 0 || Number(n) || (await this.txs.countBy({ itemId: id }))) throw new ConflictException('Item has stock or history and cannot be deleted');
     await this.items.delete(id);
