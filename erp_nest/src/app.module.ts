@@ -24,6 +24,7 @@ import { WorkShiftsModule } from './modules/work-shifts/work-shifts.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { SupplierModule } from './modules/supplier/supplier.module.js';
+import { SalesModule } from './modules/sales/sales.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -74,7 +75,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PayrollModule,
     InventoryModule,
     SupplierModule,
-    // Further business modules (Sales, Finance, ...) will be added here later.
+    SalesModule,
+    // Further business modules (Finance, ...) will be added here later.
   ],
   controllers: [AppController],
   providers: [
